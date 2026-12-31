@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="icon" href="icone.png">
-<script src="stockage.js?v=3"></script>
+<script src="stockage.js?v=4"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* ───────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@
                     suivi=true : dépense notée au fur et à mesure
      depenses/ID    {centimes, date:"AAAA-MM-JJ", cat, catNom, note, creeLe}
      reglages/app   {categories:[{id,nom}]}  catégories ajoutées
-     achats/ID      {nom, centimes, fait, creeLe}      prochains achats, voir achats.js
+     achats/ID      {nom, centimes (null = montant inconnu), fait, creeLe}      prochains achats, voir achats.js
      reglages/planning, reglages/reste, reglages/imprevus : voir projets.js et reste.js
    Deux volets dans une page : <div class="seg" data-volets> avec data-pan="ID du volet".
    Aucun chiffre personnel dans ce fichier : tout est dans la db.
@@ -146,6 +146,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:500;font-size:
 form.card{display:grid;gap:16px;padding:20px 16px}
 form.card label:not(.chk){display:block}form.card input[type=text],#rev{margin-top:6px}
 /* Titre d'une page, grand montant et choix du volet */
+input[type=text]:disabled{opacity:.45}
 .titre{text-align:center;padding:26px 0 28px}.titre h1,.titre h2{font-size:17px;font-weight:600;letter-spacing:0}
 .titre .big{padding-top:18px}.titre p{margin:6px 0 0;color:#d2d2d5;text-wrap:balance}
 .seg[data-volets]{max-width:460px;margin:0 auto 28px}.seg[data-volets] button{padding:8px 4px;font-size:15px}
@@ -166,8 +167,8 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
 @media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}.wide{grid-column:1/-1}.card{padding-inline:20px}.pad{padding:24px}.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="projets.css?v=3">
-<link rel="stylesheet" href="repartir.css?v=3">
+<link rel="stylesheet" href="projets.css?v=4">
+<link rel="stylesheet" href="repartir.css?v=4">
 </head>
 <body>
 <header class="in">
@@ -234,6 +235,7 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
   <form class="card" id="ac-form" novalidate autocomplete="off" style="align-self:start"><h2>Ajouter un achat</h2>
     <div><label for="ac-nom">Ce que je veux acheter</label><input type="text" id="ac-nom" maxlength="60"></div>
     <div><label for="ac-prix">Montant (€)</label><input type="text" id="ac-prix" inputmode="decimal" maxlength="12"></div>
+    <label class="chk"><input type="checkbox" id="ac-inconnu">Connais pas le montant</label>
     <p class="err" id="ac-err" role="alert" hidden></p><button class="go" id="ac-ok" disabled>Ajouter l’achat</button></form>
 </div></section>
 
@@ -412,7 +414,7 @@ let appui=null;addEventListener('pointerdown',e=>appui=e.target,true);addEventLi
 const libre=(zone,redessiner)=>{const a=document.activeElement;if(a?.matches('input[type=text]')&&zone.contains(a))return false;
   if(appui&&zone.contains(appui)){for(const t of['pointerup','pointercancel'])addEventListener(t,()=>setTimeout(redessiner,20),{once:true});return false}return true};
 // Ligne modifiable : pastille, nom, montant, supprimer. Sert aussi aux autres pages.
-const ligne=(x,i,p,quoi,fin='')=>`<div class="charge" data-id="${esc(x.id)}">${rond(x.nom)}<input type="text" id="${p}-n${i}" data-k="nom" value="${esc(x.nom)}" maxlength="60" aria-label="Nom ${quoi}"><input type="text" id="${p}-m${i}" class="num" data-k="centimes" inputmode="decimal" value="${plain(x.centimes)}" maxlength="12" aria-label="Montant de ${esc(x.nom)} en euros"><button type="button" class="x" aria-label="Supprimer ${esc(x.nom)}">×</button>${fin}</div>`;
+const ligne=(x,i,p,quoi,fin='')=>`<div class="charge" data-id="${esc(x.id)}">${rond(x.nom)}<input type="text" id="${p}-n${i}" data-k="nom" value="${esc(x.nom)}" maxlength="60" aria-label="Nom ${quoi}"><input type="text" id="${p}-m${i}" class="num" data-k="centimes" inputmode="decimal" value="${x.centimes==null?'':plain(x.centimes)}" placeholder="?" maxlength="12" aria-label="Montant de ${esc(x.nom)} en euros"><button type="button" class="x" aria-label="Supprimer ${esc(x.nom)}">×</button>${fin}</div>`;
 function drawBudget(){
   const m=cur(),c=calc(m),a=document.activeElement;
   $('scope').textContent=`Tes changements valent pour ${mName(m).toLowerCase()} et les mois suivants. Les mois passés ne bougent pas.`;
@@ -534,9 +536,9 @@ hot?.snapshot?.(()=>({v:1,open:$('sheet').open,month:S.month,cat:S.cat,edit:S.ed
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
 </script>
-<script src="projets.js?v=3"></script>
-<script src="repartir.js?v=3"></script>
-<script src="achats.js?v=3"></script>
-<script src="reste.js?v=3"></script>
+<script src="projets.js?v=4"></script>
+<script src="repartir.js?v=4"></script>
+<script src="achats.js?v=4"></script>
+<script src="reste.js?v=4"></script>
 </body>
 </html>
