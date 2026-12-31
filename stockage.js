@@ -40,9 +40,20 @@ addEventListener('DOMContentLoaded',()=>{
     const f=new File([JSON.stringify({format:'mes-depenses',version:1,docs:D})],nom,{type:'application/json'});
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});dire('Sauvegarde prête.')}catch(e){if(e.name!=='AbortError')dire('La sauvegarde a échoué. Réessaie.')}return}
     const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);dire('Sauvegarde téléchargée.')};
-  $('sv-import').onclick=()=>$('sv-fichier').click();
+  // Bandeau d'accueil : tant que les montants n'ont pas été chargés sur cet appareil
+  const NON='mes-depenses-sans-fichier',refus=()=>{try{return localStorage.getItem(NON)}catch{return null}};let accueil=false;
+  const bandeau=()=>$('bv').hidden=!!refus()||'reglages/imprevus'in D||'reglages/reste'in D;
+  const bvErr=x=>{$('bv-err').textContent=x;$('bv-err').hidden=!x};
+  subs.add(bandeau);bandeau();
+  $('bv-ok').onclick=()=>{accueil=true;$('sv-fichier').click()};
+  $('bv-non').onclick=()=>{try{localStorage.setItem(NON,'1')}catch{}$('bv').hidden=true};
+  $('sv-import').onclick=()=>{accueil=false;$('sv-fichier').click()};
   $('sv-fichier').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch{}
-    if(!valide(o)){attente=null;$('sv-ok').hidden=true;dire('Ce fichier n’est pas une sauvegarde de l’application.');return}
+    if(!valide(o)){attente=null;$('sv-ok').hidden=true;bvErr('Ce fichier ne contient pas tes montants. Choisis « mes-nouveaux-montants.json ».');dire('Ce fichier n’est pas une sauvegarde de l’application.');return}
+    bvErr('');
+    // Depuis le bandeau, un ajout ou un appareil vide se charge sans autre question
+    if(accueil&&(o.ajout||!Object.keys(D).length)){try{ecrire(o.ajout?ajouter(o):copie(o.docs));location.hash='compte';scrollTo(0,0);window.App?.toast('Tes montants sont chargés')}catch{bvErr('Il n’y a pas assez de place sur cet appareil.')}return}
+    if(accueil)location.hash='budget';
     attente=o;$('sv-ok').hidden=false;$('sv-ok').textContent=o.ajout?'Ajouter à mes données':'Remplacer mes données';dire(o.ajout?'Ce fichier ajoute de nouveaux montants. Les dépenses déjà notées sont gardées.':`Ce fichier contient ${Object.keys(o.docs).length} éléments. Il remplacera tout ce qui est sur cet appareil.`)};
   $('sv-ok').onclick=()=>{try{ecrire(attente.ajout?ajouter(attente):copie(attente.docs));attente=null;$('sv-ok').hidden=true;dire('Données restaurées.')}catch{dire('Il n’y a pas assez de place sur cet appareil.')}};
 });

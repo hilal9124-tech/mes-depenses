@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="icon" href="icone.png">
-<script src="stockage.js?v=2"></script>
+<script src="stockage.js?v=3"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* ───────────────────────────────────────────────────────────────
@@ -154,6 +154,7 @@ form.card label:not(.chk){display:block}form.card input[type=text],#rev{margin-t
 .charge input[data-k=nom]:hover{background:var(--field)}
 .champ{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:12px;align-items:center;padding:9px 0}
 .champ input[type=text]:not(.num){background:none;padding-inline:0;font-weight:500;font-size:15px}
+.bv{background:#fff;color:#000;border-radius:24px;padding:22px 18px;margin-top:24px}.bv p{margin:8px 0 18px}.bv .go{background:#000;color:#fff}.bv .ghost{background:#ececef}.bv .err{color:#b3123f;margin:14px 0 0}
 /* Barre de navigation flottante */
 nav{position:fixed;z-index:4;left:50%;translate:-50% 0;bottom:max(14px,env(safe-area-inset-bottom,0px));width:min(520px,100% - 24px);display:grid;grid-template-columns:repeat(5,1fr);padding:5px;border-radius:40px;background:rgb(38 38 41/.88);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px rgb(255 255 255/.13),0 8px 30px #000}
 nav a{display:grid;justify-items:center;align-content:center;gap:4px;min-height:60px;border-radius:34px;color:#c3c3c7;text-decoration:none;font-size:13px;font-weight:500}
@@ -165,8 +166,8 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
 @media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}.wide{grid-column:1/-1}.card{padding-inline:20px}.pad{padding:24px}.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="projets.css?v=2">
-<link rel="stylesheet" href="repartir.css?v=2">
+<link rel="stylesheet" href="projets.css?v=3">
+<link rel="stylesheet" href="repartir.css?v=3">
 </head>
 <body>
 <header class="in">
@@ -185,6 +186,11 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
 </header>
 <nav aria-label="Pages"><a href="#mois"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Accueil</a><a href="#compte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg>Compte</a><a href="#budget"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Charges</a><a href="#projets"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Planning</a><a href="#repartir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>Répartir</a></nav>
 <div class="state" id="statebox"><p class="in" id="state" role="status">Chargement de tes données…</p></div>
+
+<section class="in" id="bv" hidden><div class="bv"><h2>Tes montants ne sont pas encore sur cet appareil</h2>
+  <p>Choisis le fichier de tes montants. Ils s’afficheront tout de suite et resteront sur cet appareil.</p>
+  <div class="acts"><button type="button" class="go" id="bv-ok">Charger mes montants</button><button type="button" class="ghost" id="bv-non">Remplir à la main</button></div>
+  <p class="err" id="bv-err" role="alert" hidden></p></div></section>
 
 <main class="in">
 <section class="view" id="v-mois"><div class="cols">
@@ -220,7 +226,7 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
     <div class="card" id="charges"></div><p class="note">Une charge « notée par moi » est une somme prévue&nbsp;: c’est toi qui saisis ce que tu dépenses vraiment. Les autres sont comptées comme payées chaque mois.</p></div>
   <div class="wide"><div class="head"><h2>Mes données</h2></div><div class="card pad"><p style="margin:0 0 14px">Tes données sont enregistrées sur cet appareil seulement. Sauvegarde-les régulièrement, et utilise le fichier pour les copier sur un autre appareil.</p>
     <div class="acts"><button type="button" class="ghost" id="sv-export">Sauvegarder</button><button type="button" class="ghost" id="sv-import">Restaurer</button><button type="button" class="go" id="sv-ok" hidden>Remplacer mes données</button></div>
-    <input type="file" id="sv-fichier" accept=".json,application/json" hidden><p class="note" id="sv-info" role="status"></p></div></div>
+    <input type="file" id="sv-fichier" hidden><p class="note" id="sv-info" role="status"></p></div></div>
 </div>
 <div class="cols" id="pan-achats" hidden>
   <div><div class="head"><h2>À acheter</h2><b id="ac-total"></b></div><div class="card" id="ac-liste"></div><p class="note" id="ac-info" role="status"></p>
@@ -528,9 +534,9 @@ hot?.snapshot?.(()=>({v:1,open:$('sheet').open,month:S.month,cat:S.cat,edit:S.ed
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
 </script>
-<script src="projets.js?v=2"></script>
-<script src="repartir.js?v=2"></script>
-<script src="achats.js?v=2"></script>
-<script src="reste.js?v=2"></script>
+<script src="projets.js?v=3"></script>
+<script src="repartir.js?v=3"></script>
+<script src="achats.js?v=3"></script>
+<script src="reste.js?v=3"></script>
 </body>
 </html>
