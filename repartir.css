@@ -1,0 +1,19 @@
+/* Vue Répartir */
+.rep ul{list-style:none;margin:0}
+.rep-tete{text-align:center;padding-top:26px}.rep-tete h1{font-size:17px;font-weight:600;letter-spacing:0}
+.rep-tete .amount{padding:22px 0 12px}
+.rep-saisie{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.rep-saisie input[type=text]{width:112px}
+#rep-mescharges{width:100%;margin-bottom:12px}
+.rep-bilan{margin:22px 4px 12px;font-size:21px;font-weight:600;line-height:1.25}.rep-manque{color:var(--alerte)}
+.rep-libre .n,.rep-libre>b{color:var(--alerte)}
+.rep-hyp{background:#1c2350;border-radius:24px;padding:18px 16px;margin-bottom:12px}.rep-hyp p{margin:0 0 14px}
+.rep .acts{margin:12px 0}
+.rep-regle{display:grid;grid-template-columns:42px minmax(0,1fr) 62px 34px 30px;gap:4px;align-items:center;padding:7px 0}
+.rep-regle .chk{padding:0;min-height:44px}
+.rep-regle input[type=text]{padding-inline:8px}.rep-regle input[id^=rep-nom]{background:none;font-weight:500}
+.rep-regle button{padding:0;font-size:20px;color:var(--soft)}
+.rep-pause input[type=text]{opacity:.5}
+.rep-vers{display:block;margin:18px 4px 8px}
+#rep-vers{background-color:var(--card)}
+@media(min-width:900px){.rep-regle{grid-template-columns:46px minmax(0,1fr) 110px 44px 44px}}

@@ -1,0 +1,32 @@
+/* --- Projets d'épargne (pj-) --- */
+.pj-top{text-align:center;padding:26px 0 32px}.pj-top h1{font-size:17px;font-weight:600;letter-spacing:0}
+.pj-top .big{padding-top:22px}.pj-top p{margin:4px 0 20px;color:#d2d2d5}
+.pj-h{margin:32px 4px 12px;font-size:21px}
+.pj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+#pj-comptes{align-items:start}
+.pj-card{border-radius:24px;padding:18px 16px;background:var(--card);display:flex;flex-direction:column;gap:14px}
+.pj-row{display:grid;grid-template-columns:68px minmax(0,1fr);gap:14px;align-items:center}
+.pj-row.pj-cpt{grid-template-columns:44px minmax(0,1fr) auto}.pj-cpt>b{font-size:19px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pj-card h3{overflow-wrap:anywhere}
+.pj-card p{margin:3px 0 0}
+.pj-ring{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:600;background:radial-gradient(closest-side,var(--card) 82%,transparent 84%),conic-gradient(var(--pj-c,#8fa2ff) var(--p),#38383c 0)}
+.pj-fini{--pj-c:#2bcb9a}
+.pj-somme{font-weight:500;font-variant-numeric:tabular-nums}
+.pj-note{color:var(--soft);font-size:14px;margin:0}
+.pj-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.pj-b{font-size:15px;font-weight:500;padding:8px 15px;background:var(--zone)}
+.pj-b.pj-main{background:#fff;color:#000;font-weight:600}
+.pj-link{font-size:14px;padding:0;border-radius:6px;color:var(--link);text-align:start}
+.pj-list{list-style:none;margin:4px 0 0;padding:0;font-size:15px}
+.pj-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;align-items:center}
+.pj-list b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pj-msg{padding:16px;background:var(--card);border-radius:18px}.pj-msg:empty{display:none}
+.pj-dlg{width:min(480px,100%);max-width:none;max-height:94dvh;margin:auto auto 0;overflow:auto;border-radius:28px 28px 0 0;padding:24px 18px}
+.pj-dlg h3{margin-bottom:16px;font-size:21px;overflow-wrap:anywhere}
+.pj-dlg label{display:block;margin:0 0 14px}
+.pj-dlg input,.pj-dlg select{display:block;margin-top:6px}
+.pj-dlg input[type=radio]{display:inline-block;width:20px;height:20px;margin:0 8px 0 0;vertical-align:middle;accent-color:var(--blue)}
+.pj-seg{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 6px}.pj-seg label{padding:10px 0;margin:0}
+.pj-env{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;margin-bottom:8px}
+.pj-err{color:var(--bad);margin:0 0 12px;font-weight:500}.pj-err:empty{display:none}
+@media(min-width:620px){.pj-dlg{margin:auto;border-radius:28px;padding:24px}}
