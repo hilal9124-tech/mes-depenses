@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mes dépenses</title>
-<meta name="claude:search" content="Application de budget personnel en français. On y voit ce qu'il reste à dépenser dans le mois, on note une dépense en quelques secondes et on compare le prévu au réel par catégorie. Un onglet Budget sert à modifier le revenu et les charges du mois, un onglet Répartir partage chaque rentrée d'argent selon les priorités et signale le reste non attribué, un onglet Mes projets suit l'épargne de chaque projet et les comptes. Fond noir avec un reflet bronze, grand montant centré, cartes arrondies et barre de navigation flottante, comme une application bancaire mobile. Autres noms : suivi de dépenses, gestion de budget, expense tracker.">
+<meta name="claude:search" content="Application de budget personnel en français. Un onglet Compte résume l'argent de chaque livret avec la date des soldes, Charges liste les revenus, les charges du mois et les prochains achats, Planning montre chaque projet d'épargne avec une image et son pourcentage, Répartir sert à partager l'argent restant et à suivre les imprévus. L'accueil sert à noter ses dépenses. Fond noir, reflet bronze, cartes arrondies, barre de navigation flottante. Autres noms : suivi de dépenses, gestion de budget, expense tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="icon" href="icone.png">
-<script src="stockage.js"></script>
+<script src="stockage.js?v=2"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* ───────────────────────────────────────────────────────────────
@@ -23,11 +23,15 @@
    après celui-ci, qui appelle App.view("NOM", dessiner).
    data-seul sur la section masque le mois et le bandeau du reste.
    Données (db, dans le navigateur, voir stockage.js, montants en CENTIMES) :
-     mois/AAAA-MM   {revenu, charges:[{id,nom,centimes,suivi}]}
+     mois/AAAA-MM   {revenu, revenus:[{id,nom,centimes}], charges:[{id,nom,centimes,suivi}]}
+                    revenu = somme de revenus ; un ancien mois peut n’avoir que revenu
                     un mois sans document reprend le dernier mois connu
                     suivi=true : dépense notée au fur et à mesure
      depenses/ID    {centimes, date:"AAAA-MM-JJ", cat, catNom, note, creeLe}
      reglages/app   {categories:[{id,nom}]}  catégories ajoutées
+     achats/ID      {nom, centimes, fait, creeLe}      prochains achats, voir achats.js
+     reglages/planning, reglages/reste, reglages/imprevus : voir projets.js et reste.js
+   Deux volets dans une page : <div class="seg" data-volets> avec data-pan="ID du volet".
    Aucun chiffre personnel dans ce fichier : tout est dans la db.
    Outils communs, dans window.App : db (promesse, null si absente),
    write(fn) écritures une par une, eur(centimes), parse(texte),
@@ -141,8 +145,17 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:500;font-size:
 .row b{font-weight:500}.tot{font-size:19px}.tot b{font-weight:700}
 form.card{display:grid;gap:16px;padding:20px 16px}
 form.card label:not(.chk){display:block}form.card input[type=text],#rev{margin-top:6px}
+/* Titre d'une page, grand montant et choix du volet */
+.titre{text-align:center;padding:26px 0 28px}.titre h1,.titre h2{font-size:17px;font-weight:600;letter-spacing:0}
+.titre .big{padding-top:18px}.titre p{margin:6px 0 0;color:#d2d2d5;text-wrap:balance}
+.seg[data-volets]{max-width:460px;margin:0 auto 28px}.seg[data-volets] button{padding:8px 4px;font-size:15px}
+.charge{grid-template-columns:44px minmax(0,1fr) 78px 30px;gap:0 6px}.charge .num{padding-inline:8px}.charge input[data-k=nom]{font-size:15px}
+@media(min-width:620px){.charge{grid-template-columns:44px minmax(0,1fr) 110px 40px;gap:0 10px}}
+.charge input[data-k=nom]:hover{background:var(--field)}
+.champ{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:12px;align-items:center;padding:9px 0}
+.champ input[type=text]:not(.num){background:none;padding-inline:0;font-weight:500;font-size:15px}
 /* Barre de navigation flottante */
-nav{position:fixed;z-index:4;left:50%;translate:-50% 0;bottom:max(14px,env(safe-area-inset-bottom,0px));width:min(460px,100% - 24px);display:grid;grid-template-columns:repeat(4,1fr);padding:5px;border-radius:40px;background:rgb(38 38 41/.88);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px rgb(255 255 255/.13),0 8px 30px #000}
+nav{position:fixed;z-index:4;left:50%;translate:-50% 0;bottom:max(14px,env(safe-area-inset-bottom,0px));width:min(520px,100% - 24px);display:grid;grid-template-columns:repeat(5,1fr);padding:5px;border-radius:40px;background:rgb(38 38 41/.88);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px rgb(255 255 255/.13),0 8px 30px #000}
 nav a{display:grid;justify-items:center;align-content:center;gap:4px;min-height:60px;border-radius:34px;color:#c3c3c7;text-decoration:none;font-size:13px;font-weight:500}
 nav svg{width:23px;height:23px}
 nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
@@ -152,8 +165,8 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
 @media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}.wide{grid-column:1/-1}.card{padding-inline:20px}.pad{padding:24px}.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="projets.css">
-<link rel="stylesheet" href="repartir.css">
+<link rel="stylesheet" href="projets.css?v=2">
+<link rel="stylesheet" href="repartir.css?v=2">
 </head>
 <body>
 <header class="in">
@@ -167,10 +180,10 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
     <p id="herolab">Il te reste à dépenser</p>
     <div class="big" id="reste" aria-live="polite">…</div>
     <a class="pill" id="libre" href="#budget">Budget</a>
-    <div class="quick"><button type="button" id="add"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>Dépense</button><a href="#repartir"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg></span>Répartir</a><a href="#projets"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>Projets</a></div>
+    <div class="quick"><button type="button" id="add"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>Dépense</button><a href="#repartir"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg></span>Répartir</a><a href="#projets"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>Planning</a></div>
   </div>
 </header>
-<nav aria-label="Pages"><a href="#mois"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Accueil</a><a href="#budget"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Budget</a><a href="#repartir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>Répartir</a><a href="#projets"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Projets</a></nav>
+<nav aria-label="Pages"><a href="#mois"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Accueil</a><a href="#compte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg>Compte</a><a href="#budget"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Charges</a><a href="#projets"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Planning</a><a href="#repartir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>Répartir</a></nav>
 <div class="state" id="statebox"><p class="in" id="state" role="status">Chargement de tes données…</p></div>
 
 <main class="in">
@@ -182,10 +195,20 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
   <div><div class="head"><h2>Prévu et réel</h2></div><div class="card" id="envs"></div></div>
 </div></section>
 
-<section class="view" id="v-budget" hidden><div class="cols">
+<section class="view" id="v-compte" data-seul hidden>
+<div class="titre"><h1>Description de mon compte</h1><div class="big" id="cp-total">…</div><p id="cp-date">Chargement de tes comptes…</p>
+<div class="acts" style="justify-content:center;margin-top:20px"><button type="button" class="pj-b pj-main" id="cp-maj" disabled>Mettre à jour les soldes</button><button type="button" class="pj-b" id="cp-new" disabled>Ajouter un compte</button></div></div>
+<div class="bar" id="cp-bar" aria-hidden="true"></div>
+<div class="pj-comptes" id="pj-comptes"></div>
+</section>
+
+<section class="view" id="v-budget" hidden>
+<div class="titre"><h2>Mes charges</h2><div class="big" id="ch-total">…</div><p id="ch-bilan"></p></div>
+<div class="seg" data-volets data-mois><button type="button" data-pan="pan-charges" aria-pressed="true">Charges et revenus</button><button type="button" data-pan="pan-achats" aria-pressed="false">Prochains achats</button></div>
+<div class="cols" id="pan-charges">
   <div class="stack2">
-    <div><div class="head"><h2>Revenu et reste disponible</h2></div><div class="card pad"><div><label for="rev">Revenu du mois (€)</label><input type="text" id="rev" inputmode="decimal" maxlength="12" disabled></div>
-      <div class="sum" id="sum" style="margin-top:10px"></div></div><p class="note" id="scope"></p></div>
+    <div><div class="head"><h2>Mes revenus</h2><b id="rtot"></b></div><div class="card" id="revenus"></div>
+      <div class="acts" style="margin-top:12px"><button type="button" class="ghost" id="rev-plus" disabled>Ajouter un revenu</button></div><p class="note" id="scope"></p></div>
     <form class="card" id="fc" novalidate autocomplete="off"><h2>Ajouter une charge</h2>
       <div><label for="cn">Nom</label><input type="text" id="cn" maxlength="40"></div>
       <div><label for="cm">Montant par mois (€)</label><input type="text" id="cm" inputmode="decimal" maxlength="12"></div>
@@ -198,9 +221,35 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
   <div class="wide"><div class="head"><h2>Mes données</h2></div><div class="card pad"><p style="margin:0 0 14px">Tes données sont enregistrées sur cet appareil seulement. Sauvegarde-les régulièrement, et utilise le fichier pour les copier sur un autre appareil.</p>
     <div class="acts"><button type="button" class="ghost" id="sv-export">Sauvegarder</button><button type="button" class="ghost" id="sv-import">Restaurer</button><button type="button" class="go" id="sv-ok" hidden>Remplacer mes données</button></div>
     <input type="file" id="sv-fichier" accept=".json,application/json" hidden><p class="note" id="sv-info" role="status"></p></div></div>
+</div>
+<div class="cols" id="pan-achats" hidden>
+  <div><div class="head"><h2>À acheter</h2><b id="ac-total"></b></div><div class="card" id="ac-liste"></div><p class="note" id="ac-info" role="status"></p>
+    <div id="ac-faits-box" hidden><div class="head day"><h2>Déjà achetés</h2></div><div class="card" id="ac-faits"></div></div></div>
+  <form class="card" id="ac-form" novalidate autocomplete="off" style="align-self:start"><h2>Ajouter un achat</h2>
+    <div><label for="ac-nom">Ce que je veux acheter</label><input type="text" id="ac-nom" maxlength="60"></div>
+    <div><label for="ac-prix">Montant (€)</label><input type="text" id="ac-prix" inputmode="decimal" maxlength="12"></div>
+    <p class="err" id="ac-err" role="alert" hidden></p><button class="go" id="ac-ok" disabled>Ajouter l’achat</button></form>
 </div></section>
+
 <section class="view rep" id="v-repartir" data-seul hidden>
-<div class="rep-tete"><h1>Répartir une rentrée d’argent</h1><div class="amount"><label for="rep-montant" class="vh">Montant reçu en euros</label><input type="text" id="rep-montant" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="0"><span>€</span></div></div>
+<div class="titre" style="padding-bottom:20px"><h1>Répartition de l’argent qui me reste</h1></div>
+<div class="seg" data-volets><button type="button" data-pan="pan-reste" aria-pressed="true">Mon argent restant</button><button type="button" data-pan="pan-rentree" aria-pressed="false">Une rentrée d’argent</button></div>
+<div id="pan-reste">
+  <div class="rs-tete"><label for="rs-montant">Il me reste à répartir</label><div class="amount"><input type="text" id="rs-montant" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="0" disabled><span>€</span></div>
+    <p id="rs-bilan" aria-live="polite">Chargement…</p><div class="bar" id="rs-bar" aria-hidden="true"></div></div>
+  <div class="cols">
+    <div><div class="head"><h2>Où va cet argent</h2><b id="rs-total"></b></div><div class="card" id="rs-lignes"></div>
+      <div class="acts" style="margin-top:12px"><button type="button" class="ghost" id="rs-plus" disabled>Ajouter une destination</button><button type="button" class="ghost" id="rs-calcul" hidden></button></div>
+      <p class="note" id="rs-note"></p></div>
+    <div><div class="head"><h2>Mes imprévus</h2></div><div class="card pad"><div class="big rs-imp" id="im-total">…</div><p class="rs-etat" id="im-etat"></p><div class="bar" id="im-bar" aria-hidden="true"></div>
+      <div class="champ"><label for="im-budget">Mon budget imprévus (€)</label><input type="text" class="num" id="im-budget" data-i="total" inputmode="decimal" maxlength="12" disabled></div>
+      <div class="champ"><input type="text" id="im-nom" data-i="dontNom" maxlength="60" placeholder="Dont une part pour…" aria-label="À quoi sert la part réservée" disabled><input type="text" class="num" id="im-dont" data-i="dont" inputmode="decimal" maxlength="12" aria-label="Montant de la part réservée (€)" disabled></div>
+      <div class="champ"><label for="im-mois">Je mets chaque mois (€)</label><input type="text" class="num" id="im-mois" data-i="parMois" inputmode="decimal" maxlength="12" disabled></div>
+      <div class="champ"><label for="im-seuil">Mon seuil (€)</label><input type="text" class="num" id="im-seuil" data-i="seuil" inputmode="decimal" maxlength="12" disabled></div></div></div>
+  </div>
+</div>
+<div id="pan-rentree" hidden>
+<div class="rep-tete"><div class="amount"><label for="rep-montant" class="vh">Montant reçu en euros</label><input type="text" id="rep-montant" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="0"><span>€</span></div></div>
 <div class="cols">
   <div class="stack2"><div>
     <div class="card"><div class="rep-saisie"><label for="rep-charges">Charges à garder (€)</label><input type="text" class="num" id="rep-charges" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="0"></div>
@@ -218,19 +267,16 @@ nav a[aria-current]{background:rgb(255 255 255/.14);color:#fff;font-weight:600}
     <div class="acts"><button type="button" class="ghost" id="rep-plus">Ajouter une priorité</button></div>
     <label class="rep-vers" for="rep-vers">S’il reste de l’argent non attribué</label><select id="rep-vers"></select>
   </div>
-</div></section>
+</div></div></section>
 <section class="view" id="v-projets" data-seul hidden>
-<div class="pj-top"><h1>Mes projets</h1><div class="big" id="pj-somme">…</div><p id="pj-total">Chargement de tes projets…</p>
-<button class="pj-b pj-main" id="pj-new" type="button" disabled>Nouveau projet</button></div>
+<div class="titre"><h1>Budget planning</h1><div class="big" id="pj-somme">…</div><p id="pj-total">Chargement de tes projets…</p>
+<div class="pj-date"><label for="pj-date">Tableau mis à jour le</label><input type="date" id="pj-date" disabled></div></div>
 <p class="pj-msg" id="pj-msg" role="status"></p>
-<div class="pj-grid" id="pj-cours"></div>
-<h2 class="pj-h" id="pj-ok-h" hidden>Objectifs atteints</h2>
-<div class="pj-grid" id="pj-ok"></div>
-<h2 class="pj-h" id="pj-cpt-h" hidden>Où se trouve l'argent</h2>
-<div class="pj-grid" id="pj-comptes"></div>
-<dialog class="pj-dlg" id="pj-dlg" aria-labelledby="pj-dlg-t"></dialog>
+<div class="pj-grid" id="pj-liste"></div>
+<div class="acts" style="justify-content:center;margin-top:20px"><button class="pj-b pj-main" id="pj-new" type="button" disabled>Nouveau projet</button></div>
 </section>
 </main>
+<dialog class="pj-dlg" id="pj-dlg" aria-labelledby="pj-dlg-t"></dialog>
 <dialog class="sheet" id="sheet" aria-labelledby="ftitle"><form id="f" novalidate autocomplete="off">
     <div class="shead"><h2 id="ftitle">Nouvelle dépense</h2><button type="button" class="close" id="cancel" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div><label for="amt" class="vh">Montant</label><div class="amount"><input type="text" id="amt" inputmode="decimal" placeholder="0" maxlength="12"><span>€</span></div></div>
@@ -269,7 +315,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const clone=o=>JSON.parse(JSON.stringify(o));
 const ICONES=[[/\b(?:essence|carburant)/,"<line x1=\"3\" x2=\"15\" y1=\"22\" y2=\"22\"/><line x1=\"4\" x2=\"14\" y1=\"9\" y2=\"9\"/><path d=\"M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18\"/><path d=\"M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5\"/>"],
-[/\b(?:cantine|restau|repas|courses)/,"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>"],
+[/\b(?:cantine|restau|repas|courses|manger)/,"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>"],
 [/\b(?:cine|film)/,"<path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z\"/><path d=\"m6.2 5.3 3.1 3.9\"/><path d=\"m12.4 3.4 3.1 4\"/><path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/>"],
 [/\b(?:coiff)/,"<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>"],
 [/\b(?:vetement|chaussure)/,"<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z\"/>"],
@@ -302,8 +348,9 @@ const LIBRES=[['restaurant','Restaurant'],['vetements','Vêtements'],['sorties',
 const S={db:null,month:null,mois:{},moisOk:false,dep:[],depMonth:null,depOk:false,cats:[],catsOk:false,edit:null,cat:null,q:'',failed:''};
 const cur=()=>S.month||dayAgo(0).slice(0,7);
 
+const somme=l=>l.reduce((a,x)=>a+x.centimes,0);
 // Budget d'un mois : son document, sinon celui du dernier mois connu avant lui
-function budget(m){const k=Object.keys(S.mois).sort(),b=k.filter(x=>x<=m).pop()||k[0];const d=S.mois[b]||{};return{revenu:d.revenu||0,charges:Array.isArray(d.charges)?d.charges:[],from:b}}
+function budget(m){const k=Object.keys(S.mois).sort(),b=k.filter(x=>x<=m).pop()||k[0];const d=S.mois[b]||{};const revenus=Array.isArray(d.revenus)?d.revenus:d.revenu?[{id:"revenu",nom:"Revenu",centimes:d.revenu}]:[];return{revenu:somme(revenus),revenus,charges:Array.isArray(d.charges)?d.charges:[],from:b}}
 function calc(m){
   const b=budget(m),by={};for(const d of S.dep)by[d.cat]=(by[d.cat]||0)+d.centimes;
   const prevu=b.charges.reduce((a,c)=>a+c.centimes,0),auto=b.charges.filter(c=>!c.suivi),suivi=b.charges.filter(c=>c.suivi);
@@ -354,15 +401,23 @@ function drawList(){
   const h=Object.entries(jours).map(([j,ds])=>`<div class="head day"><h3>${esc(dName(j))}</h3><span>−${eur(ds.reduce((a,d)=>a+d.centimes,0))}</span></div><div class="card">${ds.map(d=>`<button class="tx" data-id="${esc(d.id)}" aria-label="Modifier ${esc(d.catNom)} ${eur(d.centimes)}">${rond(d.catNom)}<span class="n">${esc(d.catNom)}${d.note?`<small>${esc(d.note)}</small>`:''}</span><b>−${eur(d.centimes)}</b></button>`).join('')}</div>`).join('');
   $('list').innerHTML=h;
 }
+// Une liste ne se reconstruit ni pendant une saisie, ni pendant un appui (sinon le clic se perd)
+let appui=null;addEventListener('pointerdown',e=>appui=e.target,true);addEventListener('click',()=>appui=null,true);for(const t of['pointerup','pointercancel'])addEventListener(t,()=>setTimeout(()=>appui=null),true);
+const libre=(zone,redessiner)=>{const a=document.activeElement;if(a?.matches('input[type=text]')&&zone.contains(a))return false;
+  if(appui&&zone.contains(appui)){for(const t of['pointerup','pointercancel'])addEventListener(t,()=>setTimeout(redessiner,20),{once:true});return false}return true};
+// Ligne modifiable : pastille, nom, montant, supprimer. Sert aussi aux autres pages.
+const ligne=(x,i,p,quoi,fin='')=>`<div class="charge" data-id="${esc(x.id)}">${rond(x.nom)}<input type="text" id="${p}-n${i}" data-k="nom" value="${esc(x.nom)}" maxlength="60" aria-label="Nom ${quoi}"><input type="text" id="${p}-m${i}" class="num" data-k="centimes" inputmode="decimal" value="${plain(x.centimes)}" maxlength="12" aria-label="Montant de ${esc(x.nom)} en euros"><button type="button" class="x" aria-label="Supprimer ${esc(x.nom)}">×</button>${fin}</div>`;
 function drawBudget(){
-  const m=cur(),c=calc(m),a=document.activeElement,typing=a&&a.matches('input')&&$('v-budget').contains(a);
+  const m=cur(),c=calc(m),a=document.activeElement;
   $('scope').textContent=`Tes changements valent pour ${mName(m).toLowerCase()} et les mois suivants. Les mois passés ne bougent pas.`;
-  $('sum').innerHTML=S.moisOk?`<div class="row"><span>Revenu</span><b>${eur(c.revenu)}</b></div><div class="row"><span>${c.charges.length} charges</span><b>− ${eur(c.prevu)}</b></div><div class="row tot"><span>Reste disponible</span><b>${eur(c.revenu-c.prevu)}</b></div>`:'';
+  $('ch-total').innerHTML=S.moisOk?grand(c.prevu):'…';
+  $('ch-bilan').textContent=!S.moisOk?'':c.revenu<c.prevu?`Il manque ${eur(c.prevu-c.revenu)} pour les payer avec ${eur(c.revenu)} de revenus.`:`par mois sur ${eur(c.revenu)} de revenus. Il reste ${eur(c.revenu-c.prevu)}.`;
+  $('rtot').textContent=S.moisOk?eur(c.revenu):'';document.dispatchEvent(new Event('budget'));
   $('ctot').textContent=S.moisOk?eur(c.prevu):'';
-  $('rev').disabled=!S.moisOk;$('csave').disabled=!S.moisOk;
-  if(a!==$('rev'))$('rev').value=S.moisOk?plain(c.revenu):'';
-  if(typing&&$('charges').contains(a))return; // ne jamais reconstruire un champ en cours de saisie
-  $('charges').innerHTML=!S.moisOk?'':c.charges.map((x,i)=>`<div class="charge" data-id="${esc(x.id)}">${rond(x.nom)}<input type="text" id="ch-n${i}" data-k="nom" value="${esc(x.nom)}" maxlength="40" aria-label="Nom de la charge"><input type="text" id="ch-m${i}" class="num" data-k="centimes" inputmode="decimal" value="${plain(x.centimes)}" maxlength="12" aria-label="Montant de ${esc(x.nom)} en euros"><button type="button" class="x" aria-label="Supprimer ${esc(x.nom)}">×</button><label class="chk"><input type="checkbox" id="ch-s${i}" data-k="suivi" ${x.suivi?'checked':''}>Notée par moi</label></div>`).join('')||'<p class="empty">Aucune charge pour ce mois.</p>';
+  $('rev-plus').disabled=!S.moisOk;$('csave').disabled=!S.moisOk;
+  if(!libre($('charges'),drawBudget)||!libre($('revenus'),drawBudget))return;
+  $('revenus').innerHTML=!S.moisOk?'':c.revenus.map((x,i)=>ligne(x,i,'rv','du revenu')).join('')||'<p class="empty">Aucun revenu pour ce mois.</p>';
+  $('charges').innerHTML=!S.moisOk?'':c.charges.map((x,i)=>ligne(x,i,'ch','de la charge',`<label class="chk"><input type="checkbox" id="ch-s${i}" data-k="suivi" ${x.suivi?'checked':''}>Notée par moi</label>`)).join('')||'<p class="empty">Aucune charge pour ce mois.</p>';
 }
 const VIEWS={mois(){drawCats();drawEnvs();drawList()},budget:drawBudget};
 let view='mois';
@@ -381,7 +436,7 @@ let queue=Promise.resolve();
 const write=fn=>{const p=queue.then(fn);queue=p.catch(()=>{});return p};
 function saveBudget(change){
   if(!S.moisOk)return Promise.resolve();
-  const m=cur(),b=budget(m),n={revenu:b.revenu,charges:clone(b.charges)},had=S.mois[m];change(n);S.mois[m]=n;draw();
+  const m=cur(),b=budget(m),n={revenus:clone(b.revenus),charges:clone(b.charges)},had=S.mois[m];change(n);n.revenu=somme(n.revenus);S.mois[m]=n;draw();
   return write(()=>S.db.doc('mois/'+m).set(n)).catch(e=>{if(S.mois[m]===n){if(had)S.mois[m]=had;else delete S.mois[m]}draw();toast('Budget non enregistré. '+why(e))})}
 
 /* ── Formulaire de dépense ── */
@@ -423,14 +478,19 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]'),d=b
 $('q').addEventListener('input',e=>{S.q=e.target.value;drawList()});
 
 /* ── Budget ── */
-$('rev').addEventListener('change',e=>{const c=parse(e.target.value);if(c===null){toast('Montant non reconnu. Exemple : 1500');e.target.value=plain(budget(cur()).revenu);return}saveBudget(n=>n.revenu=c)});
-$('charges').addEventListener('change',e=>{const r=e.target.closest('[data-id]'),k=e.target.dataset.k;if(!r||!k)return;const old=budget(cur()).charges.find(x=>x.id===r.dataset.id);if(!old)return;
-  let v=k==='suivi'?e.target.checked:k==='nom'?e.target.value.trim():parse(e.target.value);
-  if(v===null||v===''){toast(k==='nom'?'Une charge doit avoir un nom.':'Montant non reconnu. Exemple : 42,50');e.target.value=k==='nom'?old.nom:plain(old.centimes);return}
-  saveBudget(n=>{n.charges.find(x=>x.id===r.dataset.id)[k]=v})});
-$('charges').addEventListener('click',e=>{if(!e.target.closest('.x'))return;const id=e.target.closest('[data-id]').dataset.id;document.activeElement?.blur();
-  const l=budget(cur()).charges,i=l.findIndex(x=>x.id===id),old=l[i];if(!old)return;saveBudget(n=>n.charges=n.charges.filter(x=>x.id!==id));
-  toast(old.nom+' supprimée',()=>saveBudget(n=>n.charges.splice(i,0,old)))});
+for(const cle of['charges','revenus']){const un=cle==='charges'?'Une charge':'Un revenu';
+  $(cle).addEventListener('change',e=>{const r=e.target.closest('[data-id]'),k=e.target.dataset.k;if(!r||!k)return;const id=r.dataset.id,old=budget(cur())[cle].find(x=>x.id===id);if(!old)return;
+    const v=k==='suivi'?e.target.checked:k==='nom'?e.target.value.trim():parse(e.target.value);
+    if(v===null||v===''){toast(k==='nom'?un+' doit avoir un nom.':'Montant non reconnu. Exemple : 42,50');e.target.value=k==='nom'?old.nom:plain(old.centimes);return}
+    setTimeout(()=>saveBudget(n=>{const x=n[cle].find(x=>x.id===id);if(x)x[k]=v}))}); // après le changement de champ
+  $(cle).addEventListener('click',e=>{if(!e.target.closest('.x'))return;const id=e.target.closest('[data-id]').dataset.id;document.activeElement?.blur();
+    const l=budget(cur())[cle],i=l.findIndex(x=>x.id===id),old=l[i];if(!old)return;saveBudget(n=>n[cle]=n[cle].filter(x=>x.id!==id));
+    toast(old.nom+' : supprimé',()=>saveBudget(n=>n[cle].splice(i,0,old)))})}
+$('rev-plus').onclick=()=>{saveBudget(n=>n.revenus.push({id:'r-'+uid(),nom:'Nouveau revenu',centimes:0}));$('revenus').querySelector('.charge:last-child [data-k=nom]')?.select()};
+// Pages à deux volets
+document.querySelectorAll('[data-volets]').forEach(z=>z.addEventListener('click',e=>{const b=e.target.closest('[data-pan]');if(!b)return;
+  z.querySelectorAll('[data-pan]').forEach(x=>{x.setAttribute('aria-pressed',x===b);$(x.dataset.pan).hidden=x!==b});
+  if('mois'in z.dataset){const seul=b!==z.firstElementChild;z.closest('.view').toggleAttribute('data-seul',seul);$('month').hidden=seul}}));
 $('v-budget').addEventListener('focusout',()=>setTimeout(()=>view==='budget'&&drawBudget(),0));
 $('fc').addEventListener('submit',e=>{e.preventDefault();const nom=$('cn').value.trim(),c=parse($('cm').value);
   if(!nom){err('cerr','Donne un nom à la charge.');return}if(c===null){err('cerr','Écris un montant, par exemple 42,50.');return}
@@ -451,7 +511,7 @@ addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 
 /* ── Pour les autres pages de l'application ── */
 let gotDb;
-window.App={rond,grand,db:new Promise(r=>gotDb=r),write,eur,parse,plain,esc,toast,uid,dayAgo,mois:cur,calc,redraw:()=>draw(),view(n,fn){VIEWS[n]=fn;if(location.hash==='#'+n)route()}};
+window.App={ligne,libre,rond,grand,db:new Promise(r=>gotDb=r),write,eur,parse,plain,esc,toast,uid,dayAgo,mois:cur,calc,redraw:()=>draw(),view(n,fn){VIEWS[n]=fn;if(location.hash==='#'+n)route()}};
 
 async function start(prev){
   if(prev?.v===1){S.month=prev.month;S.cat=prev.cat;S.edit=prev.edit;draftId=prev.draftId;for(const[k,v]of Object.entries(prev.f||{}))if($(k))$(k).value=v;$('cs').checked=!!prev.cs;setDate(prev.mode||'0');formMode();if(prev.open)$('sheet').showModal()}
@@ -464,11 +524,13 @@ async function start(prev){
   db.doc('reglages/app').onSnapshot(s=>{S.reglages=s.data()||{};S.cats=S.reglages.categories||[];if(!s.metadata.fromCache)S.catsOk=true;if(view==='mois')drawCats()},()=>{});
 }
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({v:1,open:$('sheet').open,month:S.month,cat:S.cat,edit:S.edit,draftId,mode:dMode(),cs:$('cs').checked,f:Object.fromEntries(['amt','note','newcat','date','cn','cm','rep-montant','rep-charges'].map(k=>[k,$(k).value]))}));
+hot?.snapshot?.(()=>({v:1,open:$('sheet').open,month:S.month,cat:S.cat,edit:S.edit,draftId,mode:dMode(),cs:$('cs').checked,f:Object.fromEntries(['amt','note','newcat','date','cn','cm','ac-nom','ac-prix','rep-montant','rep-charges'].map(k=>[k,$(k).value]))}));
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
 </script>
-<script src="projets.js"></script>
-<script src="repartir.js"></script>
+<script src="projets.js?v=2"></script>
+<script src="repartir.js?v=2"></script>
+<script src="achats.js?v=2"></script>
+<script src="reste.js?v=2"></script>
 </body>
 </html>

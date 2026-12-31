@@ -20,12 +20,20 @@ D=lire();
 addEventListener('storage',e=>{if(e.key===CLE||e.key===null){D=lire();prevenir()}});
 navigator.storage?.persist?.().catch(()=>{});
 const db={doc,collection:c=>requete(c)};
-window.claude={use:async n=>n==='db'?db:null};
+// Une image est gardée avec le reste des données, sous forme de data:
+const fichiers={upload:b=>new Promise((ok,non)=>{const r=new FileReader();r.onload=()=>ok({url:r.result});r.onerror=()=>non(r.error);r.readAsDataURL(b)}),delete:async()=>{}};
+window.claude={use:async n=>n==='db'?db:n==='assets'?fichiers:null};
 
 // Sauvegarde et restauration, en bas de la page Budget
-const COLS=['mois','depenses','reglages','regles','rentrees','projets','comptes','mouvements'];
-const valide=o=>o&&o.format==='mes-depenses'&&o.version===1&&o.docs&&typeof o.docs==='object'&&!Array.isArray(o.docs)&&
-  Object.entries(o.docs).every(([k,v])=>/^[a-z]+\/[\w-]+$/i.test(k)&&COLS.includes(k.split('/')[0])&&v&&typeof v==='object'&&!Array.isArray(v));
+const COLS=['mois','depenses','reglages','regles','rentrees','projets','comptes','mouvements','achats'];
+const bons=d=>d&&typeof d==='object'&&!Array.isArray(d)&&
+  Object.entries(d).every(([k,v])=>/^[a-z]+\/[\w-]+$/i.test(k)&&COLS.includes(k.split('/')[0])&&v&&typeof v==='object'&&!Array.isArray(v));
+const valide=o=>o&&o.format==='mes-depenses'&&o.version===1&&[o.docs,o.siVide||{},o.completer||{}].every(bons);
+// Un fichier « ajout » complète les données au lieu de tout remplacer :
+//   siVide : seulement pour une collection encore vide ; docs : écrits ; completer : champs ajoutés à un élément qui existe déjà
+const ajouter=o=>{const n=copie(D),vide=c=>!Object.keys(D).some(k=>k.startsWith(c+'/'));
+  for(const[k,v]of Object.entries(o.siVide||{}))if(vide(k.split('/')[0]))n[k]=v;
+  Object.assign(n,o.docs);for(const[k,v]of Object.entries(o.completer||{}))if(n[k])n[k]={...n[k],...v};return n};
 addEventListener('DOMContentLoaded',()=>{
   const $=i=>document.getElementById(i),dire=t=>$('sv-info').textContent=t;let attente=null;
   $('sv-export').onclick=async()=>{const d=new Date(),nom=`mes-depenses-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
@@ -35,7 +43,7 @@ addEventListener('DOMContentLoaded',()=>{
   $('sv-import').onclick=()=>$('sv-fichier').click();
   $('sv-fichier').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch{}
     if(!valide(o)){attente=null;$('sv-ok').hidden=true;dire('Ce fichier n’est pas une sauvegarde de l’application.');return}
-    attente=o.docs;$('sv-ok').hidden=false;dire(`Ce fichier contient ${Object.keys(o.docs).length} éléments. Il remplacera tout ce qui est sur cet appareil.`)};
-  $('sv-ok').onclick=()=>{try{ecrire(copie(attente));attente=null;$('sv-ok').hidden=true;dire('Données restaurées.')}catch{dire('Il n’y a pas assez de place sur cet appareil.')}};
+    attente=o;$('sv-ok').hidden=false;$('sv-ok').textContent=o.ajout?'Ajouter à mes données':'Remplacer mes données';dire(o.ajout?'Ce fichier ajoute de nouveaux montants. Les dépenses déjà notées sont gardées.':`Ce fichier contient ${Object.keys(o.docs).length} éléments. Il remplacera tout ce qui est sur cet appareil.`)};
+  $('sv-ok').onclick=()=>{try{ecrire(attente.ajout?ajouter(attente):copie(attente.docs));attente=null;$('sv-ok').hidden=true;dire('Données restaurées.')}catch{dire('Il n’y a pas assez de place sur cet appareil.')}};
 });
 }

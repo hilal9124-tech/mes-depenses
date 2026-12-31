@@ -1,16 +1,22 @@
 /* --- Projets d'épargne (pj-) --- */
-.pj-top{text-align:center;padding:26px 0 32px}.pj-top h1{font-size:17px;font-weight:600;letter-spacing:0}
-.pj-top .big{padding-top:22px}.pj-top p{margin:4px 0 20px;color:#d2d2d5}
-.pj-h{margin:32px 4px 12px;font-size:21px}
-.pj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
-#pj-comptes{align-items:start}
+.pj-date{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px}.pj-date input{width:auto;background:rgb(255 255 255/.14);border-radius:99px;font-weight:500}
+.pj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px}
+.pj-comptes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
+.pj-projet{padding:0!important;gap:0!important;overflow:hidden}
+.pj-img{position:relative;aspect-ratio:4/3;display:grid;place-items:center;background:linear-gradient(140deg,#3b342c,#80725f)}
+.pj-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pj-img .ic{width:64px;height:64px}.pj-img .ic svg{width:30px;height:30px}
+.pj-img b{position:absolute;left:10px;bottom:10px;padding:4px 12px;border-radius:99px;background:rgb(0 0 0/.78);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.pj-corps{display:flex;flex-direction:column;gap:6px;padding:14px 12px;flex:1}.pj-corps p{margin:0}.pj-corps .pj-acts{padding-top:8px;flex-wrap:nowrap}
+.pj-jauge{height:8px;border-radius:6px;background:#3a3a3e;overflow:hidden;margin-block:4px}.pj-jauge i{display:block;height:100%;border-radius:6px;background:var(--link)}
+.pj-fini .pj-jauge i{background:var(--good)}.pj-fini .pj-img b{color:var(--good)}
+.pj-plus{width:44px;padding:0!important;font-size:24px!important;line-height:1;flex:none}
+.pj-usage{font-size:15px}
+.pj-choix{display:flex;align-items:center;gap:14px;margin-bottom:18px}.pj-choix .pj-img{width:140px;border-radius:16px;overflow:hidden;flex:none}
 .pj-card{border-radius:24px;padding:18px 16px;background:var(--card);display:flex;flex-direction:column;gap:14px}
-.pj-row{display:grid;grid-template-columns:68px minmax(0,1fr);gap:14px;align-items:center}
-.pj-row.pj-cpt{grid-template-columns:44px minmax(0,1fr) auto}.pj-cpt>b{font-size:19px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pj-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center}.pj-row>b{font-size:19px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pj-card h3{overflow-wrap:anywhere}
 .pj-card p{margin:3px 0 0}
-.pj-ring{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:600;background:radial-gradient(closest-side,var(--card) 82%,transparent 84%),conic-gradient(var(--pj-c,#8fa2ff) var(--p),#38383c 0)}
-.pj-fini{--pj-c:#2bcb9a}
 .pj-somme{font-weight:500;font-variant-numeric:tabular-nums}
 .pj-note{color:var(--soft);font-size:14px;margin:0}
 .pj-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
@@ -30,3 +36,4 @@
 .pj-env{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;margin-bottom:8px}
 .pj-err{color:var(--bad);margin:0 0 12px;font-weight:500}.pj-err:empty{display:none}
 @media(min-width:620px){.pj-dlg{margin:auto;border-radius:28px;padding:24px}}
+@media(min-width:700px){.pj-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}

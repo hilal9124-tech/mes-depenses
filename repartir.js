@@ -89,7 +89,7 @@ $('rep-valider').onclick=async()=>{
     brouillon=null;$('rep-montant').value=$('rep-charges').value='';info(mv.length?`Enregistré. ${mv.length===1?'1 projet avance':mv.length+' projets avancent'}.`:'Enregistré.')}
   catch{info('Répartition non enregistrée. Vérifie ta connexion puis réessaie.')}
   occupe=false;resultat()};
-A.view('repartir',()=>{chargesDuMois();resultat()});
+A.view('repartir',()=>{chargesDuMois();resultat();document.dispatchEvent(new Event('repartir'))});
 dessinerRegles();dessinerListe();
 const perdu=()=>info('Tes données ne répondent pas. Le calcul marche, mais rien ne sera enregistré.');
 A.db.then(d=>{
